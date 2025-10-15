@@ -1,0 +1,11 @@
+﻿namespace GameZone.Models
+{
+    public class GameDevices:BaseEntity
+    {
+        public int GameId { get; set; }
+        public Game Game { get; set; } = default!;
+
+        public int DevicesId { get; set; }
+        public Devices Devices { get; set; } = default!;
+    }
+}
