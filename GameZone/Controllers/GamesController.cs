@@ -99,7 +99,13 @@ public class GamesController : Controller
         var game = await _gamesService.Update(model);
 
         if (game is null)
-            return BadRequest();
+        {
+            ModelState.AddModelError("", "حدث خطأ أثناء حفظ البيانات، حاول مرة أخرى.");
+            model.Categories = _categoriesService.GetSelectList();
+            model.Devices = _devicesService.GetSelectList();
+            return View(model);
+        }
+
 
         return RedirectToAction(nameof(Index));
     }

@@ -73,29 +73,42 @@ public class GamesService : IGamesServices
         game.Name = model.Name;
         game.Description = model.Description;
         game.CategoryId = model.CategoryId;
-        game.Devices = model.SelectedDevices.Select(d => new GameDevices { DevicesId = d }).ToList();
+
+        // Remove old device relations
+        _context.GameDevices.RemoveRange(game.Devices);
+
+        // Add new device relations
+        game.Devices = model.SelectedDevices
+            .Select(d => new GameDevices { DevicesId = d, GameId = game.Id })
+            .ToList();
 
         if (hasNewCover)
         {
             game.Cover = await SaveCover(model.Cover!);
         }
 
-        var effectedRows = _context.SaveChanges();
+        var effectedRows = await _context.SaveChangesAsync();
 
         if (effectedRows > 0)
         {
-            if (hasNewCover)
+            // Delete old cover safely
+            if (hasNewCover && !string.IsNullOrEmpty(oldCover))
             {
                 var cover = Path.Combine(_imagesPath, oldCover);
-                File.Delete(cover);
+                if (File.Exists(cover))
+                    File.Delete(cover);
             }
 
             return game;
         }
         else
         {
-            var cover = Path.Combine(_imagesPath, game.Cover);
-            File.Delete(cover);
+            if (hasNewCover)
+            {
+                var cover = Path.Combine(_imagesPath, game.Cover);
+                if (File.Exists(cover))
+                    File.Delete(cover);
+            }
 
             return null;
         }
